@@ -118,3 +118,33 @@ EOF
     assert_success
     assert_output --partial 'Terminal name'
 }
+
+@test "Bundled TinyCC checks both endpoints of R_RISCV_JAL relocations" {
+    cd "$TMP"
+    "$R/lib/tinycc/configure"
+    make riscv64-tcc
+
+    for offset in -0x100000 0xffffe -0x100002 0x100000 0x180000; do
+        {
+            echo '.text'
+            echo '.globl _start'
+            if ((offset < 0)); then
+                echo "target: .space $((-offset))"
+                echo '_start: jal x1, target'
+            else
+                echo '_start: jal x1, target'
+                echo ".space $((offset - 4))"
+                echo 'target: nop'
+            fi
+        } > jump.s
+        ./riscv64-tcc -c jump.s -o jump.o
+        run ./riscv64-tcc -nostdlib jump.o -o jump
+        case "$offset" in
+            -0x100000|0xffffe) assert_success ;;
+            *)
+                assert_failure
+                assert_output --partial 'R_RISCV_JAL relocation failed'
+                ;;
+        esac
+    done
+}
