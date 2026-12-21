@@ -227,7 +227,7 @@ ST_FUNC void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr,
         return;
     case R_RISCV_JAL:
         off64 = val - addr;
-        if ((off64 + (1 << 21)) & ~(((uint64_t)1 << 22) - 2))
+        if ((off64 + (1 << 20)) & ~(((uint64_t)1 << 21) - 2))
           tcc_error_noabort("R_RISCV_JAL relocation failed"
                     " (val=%lx, addr=%lx)", (long)val, (long)addr);
         off32 = off64;
